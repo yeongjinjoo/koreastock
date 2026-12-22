@@ -20,7 +20,7 @@ a{color:#125953}p{margin:9px 0 16px}.bad{color:#a23421}summary{cursor:pointer}
 <article><small>02　KOREASTOCK</small><h2>주문 전 검사</h2>
 <svg viewBox="0 0 320 112" role="img" aria-label="가상 시세 일곱 번 관측, 첫 가격 19900원에서 마지막 20600원">
 <path d="M8 90H312M8 55H312M8 20H312" stroke="#e4ebf0"/><polyline fill="none" stroke="#147f79" stroke-width="3" stroke-linejoin="round" points="10,90 60,72 110,81 160,36 210,18 260,45 310,27"/><circle cx="310" cy="27" r="5" fill="#16384c"/></svg>
-<p>7회 관측　19,900원 → 20,600원</p>
+<p id="priceInfo"></p>
 <div id="decision" aria-live="polite"></div><button id="explain">판단 근거를 설명해 주세요</button><p id="answer"></p></article></section>
 <article id="monitor"><small>03　KS MANAGER</small><h2>승인 기록과 보고 금액 대조</h2>
 <label><input id="error" type="checkbox"> 보고서에 1원 오차 넣기</label>
@@ -30,6 +30,14 @@ a{color:#125953}p{margin:9px 0 16px}.bad{color:#a23421}summary{cursor:pointer}
 <script>
 const el = id => document.getElementById(id);
 const money = v => v.toLocaleString("ko-KR")+"원";
+const daily = [19900,20100,20000,20500,20700,20400,20600];
+const firstPrice = daily[0], currentPrice = daily.at(-1);
+const changePct = (100*(currentPrice-firstPrice)/firstPrice).toFixed(2);
+el("priceInfo").textContent = daily.length+"회 관측　"+money(firstPrice)+" → "+money(currentPrice)+" ("+changePct+"%)";
+const low = Math.min(...daily), span = Math.max(...daily)-low || 1;
+const y = price => 90 - 72*(price-low)/span;
+document.querySelector("polyline").setAttribute("points",daily.map((p,i)=>(10+300*i/(daily.length-1))+","+y(p)).join(" "));
+document.querySelector("circle").setAttribute("cy",y(currentPrice));
 function update(){
  const [budget,target,slots,qty,days]=["budget","target","slots","qty","days"].map(k=>Number(el(k).value));
  el("answer").textContent="";
@@ -39,7 +47,7 @@ function update(){
    el("decision").textContent="범위 안의 정수를 입력해 주세요.";
    el("audit").textContent=el("goal").textContent=""; return;
  }
- const limit=Math.floor(budget/slots), total=qty*20600, reasons=[];
+ const limit=Math.floor(budget/slots), total=qty*currentPrice, reasons=[];
  if(total>limit) reasons.push("종목별 예산 초과");
  if(days<20) reasons.push("손절 후 재진입 대기");
  const approved=!reasons.length;

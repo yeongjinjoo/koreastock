@@ -2,7 +2,7 @@
 
 **매수 신호가 왔을 때, 시스템은 언제 멈춰야 할까요?** 사용자에게 보이는 투자 계획 화면부터 주문 전 규칙 검사와 사후 감사까지 한 흐름으로 연결했습니다.
 
-[브라우저에서 모의 주문 실험하기](https://yeongjinjoo.github.io/koreastock/) · [주문 판단 코드](demo.py) · [독립 감사 코드](ks_manager.py) · [테스트](tests)
+[브라우저에서 모의 주문 실험하기](https://yeongjinjoo.github.io/koreastock/) · [Alpha Desk 차트](alpha_desk/StockChart.jsx) · [주문 판단 코드](demo.py) · [독립 감사 코드](ks_manager.py) · [테스트](tests)
 
 ## 1분 실험
 
@@ -21,6 +21,19 @@
 | KS Manager | 거래 프로그램이 만든 보고서를 어떻게 검증할 것인가 | 별도 모듈이 SQLite 기록을 읽기 전용으로 열고 승인액과 가격 변화를 독립 계산 |
 
 초기 Alpha Desk에서는 React와 FastAPI로 가입, 투자 성향 입력, 포트폴리오, 가격 차트, Gemini 상담과 자동 손절 감시를 실험했습니다. 이어 KStock AutoTrader와 KoreaStock에서 한국투자증권 API, 시세·뉴스·공시 수집, 규칙과 AI 판단을 결합했습니다. 두 버전의 주문 방식이 달라 공개 데모에서는 시세와 신호를 고정하고 의사결정 과정만 재현했습니다. 화면의 문답은 규칙 기반입니다.
+
+### Alpha Desk에서 가져온 화면 구성 요소
+
+[StockChart](alpha_desk/StockChart.jsx)는 초기 화면에서 시세 차트만 분리한 React 19와 Recharts 3용 컴포넌트입니다. 시세를 입력받아 첫 관측일과 현재가를 비교합니다. 기간이 달라져도 설명이 맞도록 고정된 30일 문구를 바꿨습니다. 가상 입력 예시는 다음과 같습니다.
+
+~~~jsx
+<StockChart data={{
+  stock_code: "SAMPLE", current_price: 20600, price_label: "모의 시세",
+  daily: [{date: "20260105", close: 19900}, {date: "20260106", close: 20600}]
+}} />
+~~~
+
+설치 없이 열 수 있는 웹 데모에서는 같은 계산을 SVG와 JavaScript로 구현했습니다.
 
 ## 검증하면서 바꾼 점
 
