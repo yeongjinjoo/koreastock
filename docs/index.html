@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KoreaStock · 주문 전과 후</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#162e43;font:16px/1.6 system-ui,sans-serif;word-break:keep-all}main{max-width:1050px;padding:5vh 5vw;margin:auto}h1{font-size:clamp(27px,4vw,44px);letter-spacing:-.05em;line-height:1.25;margin:10px 0}h2{font-size:20px;margin:4px 0 16px}small{font-weight:700;letter-spacing:.07em;color:#106f68}
+article{background:white;padding:24px;border-radius:15px;border:1px solid #dde6eb}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;margin:20px 0}
+label{font-size:14px;display:block;margin:9px 0}input:not([type=checkbox]),select,button{display:block;width:100%;border:1px solid #bbcad4;padding:9px;font:inherit;color:inherit;background:white;border-radius:7px;margin-top:4px}
+button{background:#125953;color:white;font-weight:bold;cursor:pointer}svg{width:100%}strong{font-size:24px;display:block;margin-top:10px}
+#monitor{background:#132e47;color:white}#monitor small{color:#73dfcc}#audit{font-size:18px;font-weight:650}
+a{color:#125953}p{margin:9px 0 16px}.bad{color:#a23421}summary{cursor:pointer}
+</style><main><small>KOREASTOCK　/　OFFLINE LAB</small>
+<h1>같은 매수 신호가 왜 거절될까요?</h1><p>가상 종목 ‘샘플 A’의 매수 후보를 고정하고 전략과 조건을 바꿔 보세요. 모든 숫자는 예시이며 실제 주문은 발생하지 않습니다.</p>
+<section><article><small>01　ALPHA DESK</small><h2>투자 계획 설정</h2>
+<label>시작 금액 (원)<input id="budget" type="number" min="1" max="10000000000" value="300000"></label>
+<label>목표 금액 (원)<input id="target" type="number" min="1" max="10000000000" value="360000"></label>
+<label>배분 방식<select id="slots"><option value="5">분산형 · 5등분</option><option value="2">집중형 · 2등분</option></select></label>
+<label>요청 수량 (주)<input id="qty" type="number" min="1" max="100000" value="3"></label>
+<label>손절 이후 경과 거래일<input id="days" type="number" min="0" max="1000" value="20"></label>
+<p id="goal"></p><details><summary>목표를 높이면 승인이 쉬워지나요?</summary>목표는 진행 상황을 설명하는 값입니다. 예산과 재진입 규칙을 바꾸지 않습니다.</details></article>
+<article><small>02　KOREASTOCK</small><h2>주문 전 검사</h2>
+<svg viewBox="0 0 320 112" role="img" aria-label="가상 시세 일곱 번 관측, 첫 가격 19900원에서 마지막 20600원">
+<path d="M8 90H312M8 55H312M8 20H312" stroke="#e4ebf0"/><polyline fill="none" stroke="#147f79" stroke-width="3" stroke-linejoin="round" points="10,90 60,72 110,81 160,36 210,18 260,45 310,27"/><circle cx="310" cy="27" r="5" fill="#16384c"/></svg>
+<p>7회 관측　19,900원 → 20,600원</p>
+<div id="decision" aria-live="polite"></div><button id="explain">판단 근거를 설명해 주세요</button><p id="answer"></p></article></section>
+<article id="monitor"><small>03　KS MANAGER</small><h2>승인 기록과 보고 금액 대조</h2>
+<label><input id="error" type="checkbox"> 보고서에 1원 오차 넣기</label>
+<div id="audit" aria-live="polite"></div></article>
+<p>이 화면은 시뮬레이션입니다. 별도 Python 모듈에서 읽기 전용 SQLite 감사 과정을 재현할 수 있습니다.</p>
+<a href="https://github.com/yeongjinjoo/koreastock">코드와 테스트 보기</a></main>
+<script>
+const el = id => document.getElementById(id);
+const money = v => v.toLocaleString("ko-KR")+"원";
+function update(){
+ const [budget,target,slots,qty,days]=["budget","target","slots","qty","days"].map(k=>Number(el(k).value));
+ el("answer").textContent="";
+ const explain=el("explain");
+ explain.disabled=[...document.querySelectorAll("input[type=number]")].some(e=>!e.value||!e.validity.valid);
+ if(explain.disabled){
+   el("decision").textContent="범위 안의 정수를 입력해 주세요.";
+   el("audit").textContent=el("goal").textContent=""; return;
+ }
+ const limit=Math.floor(budget/slots), total=qty*20600, reasons=[];
+ if(total>limit) reasons.push("종목별 예산 초과");
+ if(days<20) reasons.push("손절 후 재진입 대기");
+ const approved=!reasons.length;
+ el("goal").textContent="목표까지 "+money(Math.max(0,target-budget))+" 남음";
+ el("decision").innerHTML="종목 한도 "+money(limit)+" · 요청 "+money(total)+"<strong class='"+(approved?"":"bad")+"'>"+(approved?"모의 승인":reasons.join(" / "))+"</strong>";
+ explain.onclick=()=>el("answer").textContent=approved?"종목 한도 안에 있고 손절 후 20거래일이 지났습니다.":[total>limit?"한도보다 "+money(total-limit)+" 많습니다.":"",days<20?(20-days)+"거래일 더 기다려야 합니다.":""].join(" ");
+ const ledger=approved?total:0, report=ledger+Number(el("error").checked);
+ el("audit").textContent="기록 "+money(ledger)+" · 보고 "+money(report)+" → "+(ledger===report?"일치":"불일치 · 검토 필요");
+}
+document.addEventListener("input",update);update();
+</script></html>
