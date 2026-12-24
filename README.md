@@ -1,8 +1,29 @@
-# KoreaStock × Alpha Desk
+# KoreaStock | SQL 기반 거래 데이터 검증과 예외 탐지
 
-**매수 신호가 왔을 때, 시스템은 언제 멈춰야 할까요?** 사용자에게 보이는 투자 계획 화면부터 주문 전 규칙 검사와 사후 감사까지 한 흐름으로 연결했습니다.
+**Python · SQL(SQLite) · 데이터 정합성 검증 · 업무 규칙 자동화 · 회귀 테스트**
 
-[브라우저에서 모의 주문 실험하기](https://yeongjinjoo.github.io/koreastock/) · [Alpha Desk 차트](alpha_desk/StockChart.jsx) · [주문 판단 코드](demo.py) · [독립 감사 코드](ks_manager.py) · [테스트](tests)
+모의 거래 보고서의 승인 금액이 원장과 1원 차이 나면 어떻게 찾을 수 있을까요? [주문 처리](demo.py)와 [사후 검증](ks_manager.py)을 분리했습니다. 검증 모듈은 원장을 읽기 전용으로 열고 수량과 단가에서 승인 금액을 다시 계산합니다.
+
+[모의 주문 데모](https://yeongjinjoo.github.io/koreastock/) · [검증 시나리오](tests/test_flow.py) · [시세 차트](alpha_desk/StockChart.jsx)
+
+## 데이터 대사와 예외 탐지
+
+| 원천 테이블 | 확인할 내용 | 탐지할 수 있는 문제 |
+|---|---|---|
+| `plan` | 예산, 분할 수, 보고 금액 | 승인 합계와 보고 금액의 차이 |
+| `decisions` | 승인 여부, 수량, 가격, 경과일 | 한도 초과 또는 20일 이전 재진입 승인 |
+| `quotes` | 관측 순서상 최초·최종 가격 | 판단 시점만 비교할 때 가려지는 가격 변화 |
+
+다음 쿼리는 단일 계획 데모에서 금액 검사를 SQL로 재현합니다. 차이가 양수이면 보고 금액이 승인 합계보다 큽니다. Python 감사 모듈은 각 승인 시점의 누적 한도도 따로 검사합니다.
+
+```sql
+WITH ledger AS (
+  SELECT COALESCE(SUM(qty * price), 0) AS spent
+  FROM decisions WHERE approved = 1
+)
+SELECT claimed, spent, claimed - spent AS difference
+FROM plan CROSS JOIN ledger;
+```
 
 ## 1분 실험
 
